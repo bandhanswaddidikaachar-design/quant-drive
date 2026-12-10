@@ -2,6 +2,7 @@
  * QuantDrive Core — Zero-Dependency Node 24 ESM HTTP Server (ADR-011, ADR-025, ADR-031).
  *
  * Routes:
+ *   - GET /, GET /index.html, GET /styles.css, GET /app.mjs, GET /favicon.svg (QuantDrive Web UI)
  *   - GET /health, GET /healthz
  *   - GET /v1/drives, POST /v1/drives
  *   - GET /v1/files, POST /v1/files
@@ -19,9 +20,10 @@
  *   - GET /mcp, GET /mcp/tools, POST /mcp
  */
 
+import { readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
-import { resolve } from "node:path";
-import { URL } from "node:url";
+import { extname, resolve, sep } from "node:path";
+import { URL, fileURLToPath } from "node:url";
 
 import { DriveService } from "./drive-service.mjs";
 import { createMcpHandler } from "./mcp.mjs";
@@ -30,11 +32,95 @@ import { openDriveStore } from "./store.mjs";
 
 const MAX_JSON_BYTES = 16 * 1024 * 1024;
 const MAX_PART_BYTES = 32 * 1024 * 1024;
+const DEFAULT_WEB_DIR = resolve(fileURLToPath(new URL("../../../apps/web", import.meta.url)));
 
-function applySecurityHeaders(res) {
+const STATIC_MIME_TYPES = Object.freeze({
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".mjs": "application/javascript; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".json": "application/json; charset=utf-8",
+  ".ico": "image/x-icon",
+});
+
+const WEB_CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "img-src 'self' data: blob:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join("; ");
+
+function applySecurityHeaders(res, { isStatic = false } = {}) {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  if (isStatic) {
+    res.setHeader("Content-Security-Policy", WEB_CSP);
+  }
+}
+
+function tryServeStatic(req, res, webDir, method) {
+  if (method !== "GET" && method !== "HEAD") return false;
+  const rawTarget = String(req.url || "/").split("?")[0];
+  let decoded;
+  try {
+    decoded = decodeURIComponent(rawTarget);
+  } catch {
+    sendJson(res, 400, { error: "INVALID_PATH", code: "INVALID_PATH", message: "Malformed request path" });
+    return true;
+  }
+
+  if (decoded.includes("\0") || decoded.includes("\\") || decoded.split("/").includes("..")) {
+    sendJson(res, 403, { error: "FORBIDDEN_PATH", code: "FORBIDDEN_PATH", message: "Path traversal denied" });
+    return true;
+  }
+
+  if (
+    decoded === "/health" ||
+    decoded === "/healthz" ||
+    decoded === "/mcp" ||
+    decoded.startsWith("/mcp/") ||
+    decoded.startsWith("/v1/")
+  ) {
+    return false;
+  }
+
+  const relPath = decoded === "/" ? "index.html" : decoded.replace(/^\/+/, "");
+  const fullPath = resolve(webDir, relPath);
+  const rootPrefix = webDir.endsWith(sep) ? webDir : `${webDir}${sep}`;
+  if (fullPath !== webDir && !fullPath.startsWith(rootPrefix)) {
+    sendJson(res, 403, { error: "FORBIDDEN_PATH", code: "FORBIDDEN_PATH", message: "Path outside web root" });
+    return true;
+  }
+
+  const ext = extname(fullPath).toLowerCase();
+  const contentType = STATIC_MIME_TYPES[ext];
+  if (!contentType) return false;
+
+  let stat;
+  try {
+    stat = statSync(fullPath);
+  } catch {
+    return false;
+  }
+  if (!stat.isFile()) return false;
+
+  const content = readFileSync(fullPath);
+  applySecurityHeaders(res, { isStatic: true });
+  res.writeHead(200, {
+    "content-type": contentType,
+    "content-length": content.length,
+    "cache-control": ext === ".svg" ? "public, max-age=300" : "no-cache",
+  });
+  res.end(method === "HEAD" ? undefined : content);
+  return true;
 }
 
 function sendJson(res, status, body) {
@@ -134,11 +220,17 @@ export function createDriveServer(options = {}) {
     });
   const service = new DriveService(db, objectStore, { clock: options.clock });
   const mcp = createMcpHandler(service);
+  const webDir = resolve(options.webDir ?? process.env.QUANT_DRIVE_WEB_DIR ?? DEFAULT_WEB_DIR);
 
   const server = createServer(async (req, res) => {
     try {
-      const url = new URL(req.url || "/", "http://127.0.0.1");
       const method = (req.method || "GET").toUpperCase();
+
+      if (tryServeStatic(req, res, webDir, method)) {
+        return;
+      }
+
+      const url = new URL(req.url || "/", "http://127.0.0.1");
       const pathname = url.pathname;
 
       if (method === "GET" && (pathname === "/health" || pathname === "/healthz")) {

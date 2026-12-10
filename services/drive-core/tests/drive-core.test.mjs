@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { request as httpRequest } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -819,6 +820,256 @@ test("7. /mcp exposes scoped read/write/destructive tools and enforces ADR-025 C
     });
     assert.equal(delOk.status, 200);
     assert.equal(delOk.json.result.deleted, true);
+  } finally {
+    await app.close();
+    rmSync(workDir, { recursive: true, force: true });
+  }
+});
+
+test("8. Web UI static serving, hardened security headers, path-traversal denial & zero-emoji hygiene", async () => {
+  const workDir = mkdtempSync(join(tmpdir(), "quant-drive-web-"));
+  const { app, baseUrl } = await startTestApp({
+    dbPath: join(workDir, "drive.sqlite"),
+    blobRoot: join(workDir, "blobs"),
+  });
+
+  try {
+    const assets = [
+      { path: "/", mime: "text/html; charset=utf-8", marker: "QuantDrive" },
+      { path: "/index.html", mime: "text/html; charset=utf-8", marker: "Immutable Version History" },
+      { path: "/styles.css", mime: "text/css; charset=utf-8", marker: "--rail-width" },
+      { path: "/app.mjs", mime: "application/javascript; charset=utf-8", marker: "/v1/uploads" },
+      { path: "/favicon.svg", mime: "image/svg+xml", marker: "<svg" },
+    ];
+
+    const emojiRegex = /\p{Extended_Pictographic}/u;
+
+    for (const asset of assets) {
+      const res = await fetch(`${baseUrl}${asset.path}`);
+      assert.equal(res.status, 200, `Expected 200 for ${asset.path}`);
+      assert.equal(res.headers.get("content-type"), asset.mime);
+      assert.equal(res.headers.get("x-frame-options"), "DENY");
+      assert.equal(res.headers.get("x-content-type-options"), "nosniff");
+      assert.equal(res.headers.get("referrer-policy"), "no-referrer");
+      assert.match(res.headers.get("content-security-policy") || "", /frame-ancestors 'none'/);
+
+      const text = await res.text();
+      assert.ok(text.includes(asset.marker), `${asset.path} missing expected marker "${asset.marker}"`);
+      assert.equal(
+        emojiRegex.test(text),
+        false,
+        `${asset.path} must contain zero Unicode emojis per QuantUI hygiene`,
+      );
+    }
+
+    // Verify key QuantDrive Mobbin UI landmarks exist in index.html
+    const html = await (await fetch(`${baseUrl}/`)).text();
+    for (const id of [
+      "primary-nav",
+      "quota-bar-fill",
+      "cmdk-trigger-btn",
+      "org-switcher-btn",
+      "quanti-trigger-btn",
+      "view-list-btn",
+      "view-grid-btn",
+      "upload-drawer",
+      "versions-timeline",
+      "share-modal",
+      "share-allow-download",
+      "consent-modal",
+    ]) {
+      assert.ok(html.includes(`id="${id}"`), `index.html missing required UI landmark #${id}`);
+    }
+
+    // HEAD request works for static assets
+    const headRes = await fetch(`${baseUrl}/styles.css`, { method: "HEAD" });
+    assert.equal(headRes.status, 200);
+    assert.equal(headRes.headers.get("x-frame-options"), "DENY");
+    assert.equal(headRes.headers.get("x-content-type-options"), "nosniff");
+
+    // Wire-level path traversal attempts fail closed with 403 and hardened security headers
+    const parsedBase = new URL(baseUrl);
+    for (const badPath of ["/../package.json", "/%2e%2e/package.json", "/..%2f..%2fpackage.json", "/%2e%2e%5cpackage.json"]) {
+      const badRes = await new Promise((resolveReq, rejectReq) => {
+        const req = httpRequest(
+          {
+            hostname: parsedBase.hostname,
+            port: Number(parsedBase.port),
+            path: badPath,
+            method: "GET",
+          },
+          (res) => {
+            res.resume();
+            res.on("end", () => resolveReq({ status: res.statusCode, headers: res.headers }));
+          },
+        );
+        req.on("error", rejectReq);
+        req.end();
+      });
+      assert.equal(badRes.status, 403, `Expected 403 for traversal path ${badPath}`);
+      assert.equal(badRes.headers["x-frame-options"], "DENY");
+      assert.equal(badRes.headers["x-content-type-options"], "nosniff");
+    }
+  } finally {
+    await app.close();
+    rmSync(workDir, { recursive: true, force: true });
+  }
+});
+
+test("9. End-to-end UI-to-API workflow: drives, chunked upload, version rollback, share modal & /mcp", async () => {
+  const workDir = mkdtempSync(join(tmpdir(), "quant-drive-e2e-"));
+  const { app, baseUrl } = await startTestApp({
+    dbPath: join(workDir, "drive.sqlite"),
+    blobRoot: join(workDir, "blobs"),
+  });
+
+  try {
+    // 1. Bootstrap personal drive (as UI does on first load)
+    const driveRes = await apiJson(baseUrl, "/v1/drives", {
+      method: "POST",
+      actor: ALICE,
+      body: { name: "My Drive", kind: "personal" },
+    });
+    assert.equal(driveRes.status, 201);
+    const driveId = driveRes.json.drive.id;
+
+    // 2. Resumable chunked upload v1 (matches UI uploadFilesChunked flow)
+    const v1PartA = Buffer.from("# QuantDrive Spec v1\nSection A\n");
+    const v1PartB = Buffer.from("Section B — immutable baseline.\n");
+    const v1Full = Buffer.concat([v1PartA, v1PartB]);
+    const v1Sha = sha256Hex(v1Full);
+
+    const initV1 = await apiJson(baseUrl, "/v1/uploads", {
+      method: "POST",
+      actor: ALICE,
+      body: {
+        driveId,
+        fileName: "spec.md",
+        mimeType: "text/markdown",
+        expectedSizeBytes: v1Full.length,
+        expectedSha256: v1Sha,
+        chunkSizeBytes: v1PartA.length,
+      },
+    });
+    assert.equal(initV1.status, 201);
+    const up1 = initV1.json.upload.id;
+
+    for (const [partNum, buf] of [
+      [1, v1PartA],
+      [2, v1PartB],
+    ]) {
+      const partRes = await fetch(`${baseUrl}/v1/uploads/${up1}/parts/${partNum}`, {
+        method: "PUT",
+        headers: {
+          ...actorHeaders(ALICE),
+          "content-type": "application/octet-stream",
+          "x-part-sha256": sha256Hex(buf),
+        },
+        body: buf,
+      });
+      assert.equal(partRes.status, 200);
+    }
+
+    const doneV1 = await apiJson(baseUrl, `/v1/uploads/${up1}/complete`, {
+      method: "POST",
+      actor: ALICE,
+      body: { expectedSha256: v1Sha },
+    });
+    assert.equal(doneV1.status, 200);
+    const nodeId = doneV1.json.node.id;
+    assert.equal(doneV1.json.version.versionNum, 1);
+
+    // 3. Upload v2 against existing nodeId (Inspector "New version" action)
+    const v2Bytes = Buffer.from("# QuantDrive Spec v2\nUpdated draft.\n");
+    const v2Res = await apiJson(baseUrl, `/v1/files/${nodeId}/content`, {
+      method: "PUT",
+      actor: ALICE,
+      body: {
+        mimeType: "text/markdown",
+        contentBase64: v2Bytes.toString("base64"),
+      },
+    });
+    assert.equal(v2Res.status, 201);
+    assert.equal(v2Res.json.version.versionNum, 2);
+
+    // 4. 1-Click Rollback to v1 creates immutable v3 pointing to v1 blob
+    const rollbackRes = await apiJson(baseUrl, `/v1/files/${nodeId}/versions/1/restore`, {
+      method: "POST",
+      actor: ALICE,
+    });
+    assert.equal(rollbackRes.status, 200);
+    assert.equal(rollbackRes.json.version.versionNum, 3);
+    assert.equal(rollbackRes.json.version.blobSha256, v1Sha);
+
+    // Verify quota updated on /v1/drives
+    const drivesAfter = await apiJson(baseUrl, "/v1/drives", { actor: ALICE });
+    assert.equal(drivesAfter.status, 200);
+    assert.ok(drivesAfter.json.drives[0].usedBytes > 0);
+
+    // 5. Share Link Modal flow: create view-only link, verify download blocked, then revoke
+    const shareRes = await apiJson(baseUrl, "/v1/shares", {
+      method: "POST",
+      actor: ALICE,
+      body: {
+        nodeId,
+        role: "viewer",
+        expiresInSeconds: 3600,
+        allowDownload: false,
+      },
+    });
+    assert.equal(shareRes.status, 201);
+    const { share, token } = shareRes.json;
+
+    const resolveMeta = await apiJson(baseUrl, `/v1/shares/resolve/${token}`);
+    assert.equal(resolveMeta.status, 200);
+    assert.equal(resolveMeta.json.node.name, "spec.md");
+    assert.equal(resolveMeta.json.share.allowDownload, false);
+
+    const resolveDl = await apiJson(baseUrl, `/v1/shares/resolve/${token}?download=1`);
+    assert.equal(resolveDl.status, 403);
+    assert.equal(resolveDl.json.code, "DOWNLOAD_DISABLED");
+
+    const revokeRes = await apiJson(baseUrl, `/v1/shares/${share.id}/revoke`, {
+      method: "POST",
+      actor: ALICE,
+    });
+    assert.equal(revokeRes.status, 200);
+
+    const afterRevoke = await apiJson(baseUrl, `/v1/shares/resolve/${token}`);
+    assert.equal(afterRevoke.status, 410);
+    assert.equal(afterRevoke.json.code, "SHARE_REVOKED");
+
+    // 6. Quanti AI /mcp read + Consent Sheet write flow
+    const mcpList = await apiJson(baseUrl, "/mcp", {
+      method: "POST",
+      actor: ALICE,
+      body: {
+        jsonrpc: "2.0",
+        id: 10,
+        method: "tools/call",
+        params: { name: "drive.files.list", arguments: { q: "spec" } },
+      },
+    });
+    assert.equal(mcpList.status, 200);
+    assert.equal(mcpList.json.result.nodes.length, 1);
+    assert.equal(mcpList.json.result.nodes[0].id, nodeId);
+
+    // Search via /v1/files?q=
+    const searchRes = await apiJson(baseUrl, "/v1/files?q=spec", { actor: ALICE });
+    assert.equal(searchRes.status, 200);
+    assert.equal(searchRes.json.nodes.length, 1);
+
+    // Share ACL with Bob -> Bob sees file in tenant-wide /v1/files ("Shared with me")
+    const grantBob = await apiJson(baseUrl, `/v1/files/${nodeId}/acl`, {
+      method: "POST",
+      actor: ALICE,
+      body: { principalType: "user", principalId: "bob", role: "viewer" },
+    });
+    assert.equal(grantBob.status, 200);
+    const bobFiles = await apiJson(baseUrl, "/v1/files", { actor: BOB });
+    assert.equal(bobFiles.status, 200);
+    assert.equal(bobFiles.json.nodes.length, 1);
+    assert.equal(bobFiles.json.nodes[0].effectiveRole, "viewer");
   } finally {
     await app.close();
     rmSync(workDir, { recursive: true, force: true });

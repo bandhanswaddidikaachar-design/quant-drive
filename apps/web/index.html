@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>QuantDrive — Sovereign Cloud Drive</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div id="app-shell" class="app-shell">
+    <div id="mobile-backdrop" class="mobile-backdrop" hidden></div>
+
+    <!-- Left Navigation Rail -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Drive Navigation">
+      <div class="sidebar-header">
+        <a href="/" class="brand-lockup" aria-label="QuantDrive Home">
+          <span class="brand-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 32 32" fill="none">
+              <rect width="32" height="32" rx="8" fill="currentColor"/>
+              <path d="M9.5 19.75L16 8.5L22.5 19.75H9.5Z" stroke="#FFFFFF" stroke-width="2.1" stroke-linejoin="round"/>
+              <path d="M12.75 23.25H23.25" stroke="#BFDBFE" stroke-width="2.1" stroke-linecap="round"/>
+              <circle cx="16" cy="16.25" r="2" fill="#FFFFFF"/>
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">QuantDrive</span>
+            <span class="brand-sub">Sovereign Vault</span>
+          </span>
+        </a>
+        <button type="button" id="sidebar-close-btn" class="icon-btn mobile-only" aria-label="Close navigation menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="new-action-wrap">
+        <button type="button" id="new-menu-btn" class="btn-new" aria-haspopup="menu" aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          <span>New</span>
+        </button>
+        <div id="new-menu-popover" class="dropdown-menu" role="menu" hidden>
+          <button type="button" class="dropdown-item" role="menuitem" data-action="upload-file">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span>Upload file</span>
+          </button>
+          <button type="button" class="dropdown-item" role="menuitem" data-action="new-folder">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10v6"/><path d="M9 13h6"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+            <span>New folder</span>
+          </button>
+          <div class="dropdown-sep" role="separator"></div>
+          <button type="button" class="dropdown-item" role="menuitem" data-action="new-space">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
+            <span>New drive or space</span>
+          </button>
+        </div>
+      </div>
+
+      <nav id="primary-nav" class="nav-section" aria-label="Workspace sections">
+        <button type="button" class="nav-item active" data-nav="my-drive" aria-current="page">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+          <span class="nav-label">My Drive</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="shared">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span class="nav-label">Shared with me</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="recent">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span class="nav-label">Recent</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="trash">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+          <span class="nav-label">Trash</span>
+        </button>
+      </nav>
+
+      <div class="drives-section">
+        <div class="section-heading">
+          <span>Drives &amp; Spaces</span>
+          <button type="button" id="add-space-btn" class="icon-btn-sm" title="Create drive or space" aria-label="Create drive or space">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          </button>
+        </div>
+        <div id="drives-list" class="drives-list" role="list"></div>
+      </div>
+
+      <div class="quota-card" aria-label="Storage quota">
+        <div class="quota-header">
+          <span class="quota-title">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+            <span>Storage</span>
+          </span>
+          <span id="quota-percent" class="quota-percent tabular">0%</span>
+        </div>
+        <div class="quota-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="quota-progressbar">
+          <div id="quota-bar-fill" class="quota-fill"></div>
+        </div>
+        <div class="quota-footer">
+          <span id="quota-summary" class="quota-summary tabular">0 B of 10.0 GB</span>
+          <span id="storage-driver-badge" class="driver-pill">local</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="main-column">
+      <!-- Top Bar -->
+      <header id="topbar" class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="mobile-menu-btn" class="icon-btn mobile-only" aria-label="Open navigation menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+          </button>
+          <form id="global-search-form" class="search-shell" role="search">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input
+              id="global-search-input"
+              class="search-input"
+              type="search"
+              placeholder="Search files, folders, or press Cmd+K"
+              aria-label="Search files and folders"
+              autocomplete="off"
+            >
+            <button type="button" id="cmdk-trigger-btn" class="kbd-trigger" title="Open Command Palette (Cmd+K / Ctrl+K)" aria-label="Open Command Palette">
+              <kbd>Cmd+K</kbd>
+            </button>
+          </form>
+        </div>
+
+        <div class="topbar-right">
+          <button type="button" id="theme-toggle-btn" class="icon-btn" title="Toggle light or dark theme" aria-label="Toggle theme">
+            <svg id="theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            <svg id="theme-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" hidden><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+
+          <button type="button" id="quanti-trigger-btn" class="quanti-btn" title="Open Quanti AI Scoped Drawer (Cmd+J)" aria-label="Open Quanti AI Scoped Side Drawer">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
+            <span class="quanti-btn-label">Quanti AI</span>
+          </button>
+
+          <button type="button" id="org-switcher-btn" class="org-switcher-btn" aria-haspopup="dialog" aria-expanded="false" aria-label="Switch QuantID account or organization">
+            <span id="org-avatar" class="avatar-chip" aria-hidden="true">AL</span>
+            <span class="org-meta">
+              <span id="org-user-label" class="org-user">alice</span>
+              <span id="org-tenant-label" class="org-tenant">Acme Corp</span>
+            </span>
+            <svg class="chevron-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Workspace Body -->
+      <div id="workspace" class="workspace">
+        <input type="file" id="file-upload-input" multiple hidden>
+        <input type="file" id="version-upload-input" hidden>
+
+        <div id="dropzone-overlay" class="dropzone-overlay" hidden>
+          <div class="dropzone-card">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <div class="dropzone-title">Drop files to upload with SHA-256 verification</div>
+            <div class="dropzone-sub">Resumable chunked upload into the current folder</div>
+          </div>
+        </div>
+
+        <!-- Center File Stage -->
+        <main id="stage" class="stage">
+          <div class="stage-toolbar">
+            <nav id="breadcrumbs" class="breadcrumbs" aria-label="Folder breadcrumbs"></nav>
+
+            <div class="toolbar-controls">
+              <button type="button" id="toolbar-upload-btn" class="btn btn-primary btn-sm">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>Upload</span>
+              </button>
+              <button type="button" id="toolbar-folder-btn" class="btn btn-secondary btn-sm">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10v6"/><path d="M9 13h6"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+                <span class="hide-xs">New folder</span>
+              </button>
+
+              <select id="sort-select" class="select-sm" aria-label="Sort files">
+                <option value="name">Name</option>
+                <option value="updated">Modified</option>
+                <option value="size">Size</option>
+              </select>
+
+              <div class="segmented-control" role="group" aria-label="View mode">
+                <button type="button" id="view-list-btn" class="seg-btn active" aria-pressed="true" title="List view" aria-label="List view">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                </button>
+                <button type="button" id="view-grid-btn" class="seg-btn" aria-pressed="false" title="Grid view" aria-label="Grid view">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+                </button>
+              </div>
+
+              <button type="button" id="toggle-inspector-btn" class="icon-btn" title="Toggle inspector panel" aria-label="Toggle inspector panel">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div id="search-banner" class="search-banner" hidden>
+            <span id="search-banner-text"></span>
+            <button type="button" id="clear-search-btn" class="btn-link">Clear filter</button>
+          </div>
+
+          <!-- Quick Access Cards -->
+          <section id="quick-access-section" class="quick-access" aria-label="Suggested recent files" hidden>
+            <div class="quick-access-header">
+              <h2 class="section-label">Quick Access</h2>
+              <button type="button" id="dismiss-quick-access-btn" class="btn-link">Hide</button>
+            </div>
+            <div id="quick-access-grid" class="quick-access-grid"></div>
+          </section>
+
+          <!-- File List / Grid Surface -->
+          <section id="files-surface" class="files-surface" aria-label="Files and folders">
+            <div id="files-container"></div>
+
+            <div id="empty-state" class="empty-state" hidden>
+              <div class="empty-illustration" aria-hidden="true">
+                <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+              </div>
+              <h3 id="empty-title" class="empty-title">This folder is empty</h3>
+              <p id="empty-subtitle" class="empty-subtitle">Upload files with SHA-256 verification, create a folder, or seed a sample workspace.</p>
+              <div class="empty-actions">
+                <button type="button" id="empty-upload-btn" class="btn btn-primary">Upload files</button>
+                <button type="button" id="empty-sample-btn" class="btn btn-secondary">Load sample workspace</button>
+              </div>
+            </div>
+          </section>
+        </main>
+
+        <!-- Right Inspector Panel (Immutable Version History + 1-Click Rollback + ACL) -->
+        <aside id="inspector-panel" class="inspector-panel" aria-label="File details and version history">
+          <div class="inspector-header">
+            <div class="inspector-title-wrap">
+              <span id="inspector-icon" class="inspector-icon" aria-hidden="true"></span>
+              <div class="inspector-headings">
+                <h2 id="inspector-title" class="inspector-title">Details &amp; Versions</h2>
+                <div id="inspector-subtitle" class="inspector-subtitle">Select a file or folder</div>
+              </div>
+            </div>
+            <button type="button" id="inspector-close-btn" class="icon-btn" aria-label="Close inspector">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+          </div>
+
+          <div id="inspector-empty" class="inspector-empty">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+            <p>Select any file or folder to inspect SHA-256 fingerprints, immutable version history with 1-click rollback, share links, and ACL permissions.</p>
+          </div>
+
+          <div id="inspector-content" class="inspector-content" hidden>
+            <div class="inspector-actions">
+              <button type="button" id="insp-download-btn" class="btn btn-secondary btn-xs">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Download</span>
+              </button>
+              <button type="button" id="insp-new-version-btn" class="btn btn-secondary btn-xs">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>New version</span>
+              </button>
+              <button type="button" id="insp-share-btn" class="btn btn-primary btn-xs">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                <span>Share</span>
+              </button>
+              <button type="button" id="insp-rename-btn" class="icon-btn-sm" title="Rename" aria-label="Rename item">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+              </button>
+              <button type="button" id="insp-trash-btn" class="icon-btn-sm danger-icon" title="Move to Trash" aria-label="Move to Trash">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+              </button>
+            </div>
+
+            <div class="inspector-tabs" role="tablist">
+              <button type="button" class="insp-tab active" role="tab" aria-selected="true" data-insp-tab="versions">Versions &amp; Info</button>
+              <button type="button" class="insp-tab" role="tab" aria-selected="false" data-insp-tab="acl">Access (ACL)</button>
+            </div>
+
+            <div id="insp-tab-versions" class="insp-panel" role="tabpanel">
+              <dl id="insp-meta-grid" class="meta-grid"></dl>
+
+              <div class="versions-section">
+                <div class="versions-header">
+                  <h3>Immutable Version History</h3>
+                  <span id="versions-count" class="count-pill tabular">0</span>
+                </div>
+                <div id="versions-timeline" class="versions-timeline"></div>
+              </div>
+            </div>
+
+            <div id="insp-tab-acl" class="insp-panel" role="tabpanel" hidden>
+              <div class="acl-header">
+                <h3>Node Access Control</h3>
+                <span class="muted-note">Inherited from parent folders</span>
+              </div>
+              <div id="acl-list" class="acl-list"></div>
+              <form id="acl-grant-form" class="acl-form">
+                <h4>Grant Access</h4>
+                <div class="form-row-2">
+                  <label class="field">
+                    <span>Type</span>
+                    <select id="acl-principal-type" class="input">
+                      <option value="user">User</option>
+                      <option value="group">Group</option>
+                      <option value="org">Org</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span>Role</span>
+                    <select id="acl-role" class="input">
+                      <option value="viewer">Viewer</option>
+                      <option value="editor">Editor</option>
+                      <option value="owner">Owner</option>
+                    </select>
+                  </label>
+                </div>
+                <label class="field">
+                  <span>Principal ID</span>
+                  <input id="acl-principal-id" class="input" type="text" placeholder="e.g. bob or design" required>
+                </label>
+                <button type="submit" class="btn btn-primary btn-full">Grant ACL role</button>
+              </form>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upload Progress Drawer (Floating Bottom-Right) -->
+  <section id="upload-drawer" class="upload-drawer" aria-label="Upload progress" hidden>
+    <div class="upload-drawer-header">
+      <div class="upload-drawer-title-wrap">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <span id="upload-drawer-title">Uploads</span>
+      </div>
+      <div class="upload-drawer-controls">
+        <button type="button" id="upload-drawer-toggle" class="icon-btn-sm" aria-label="Collapse upload drawer">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <button type="button" id="upload-drawer-clear" class="icon-btn-sm" aria-label="Close upload drawer">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="upload-drawer-list" class="upload-drawer-list"></div>
+  </section>
+
+  <!-- QuantID Org & Account Switcher Modal -->
+  <div id="org-switcher-modal" class="modal-backdrop" hidden>
+    <div class="modal-surface switcher-sheet" role="dialog" aria-modal="true" aria-labelledby="switcher-heading">
+      <div class="modal-header">
+        <div>
+          <h2 id="switcher-heading" class="modal-title">QuantID Account &amp; Organization</h2>
+          <div class="status-chip status-success">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
+            <span>OIDC PKCE + Passkey Verified</span>
+          </div>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="org-switcher-modal" aria-label="Close account switcher">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="switcher-section-title">Switch Identity &amp; Tenant</div>
+        <div id="switcher-orgs-list" class="switcher-orgs-list"></div>
+
+        <div class="switcher-section-title">Quantrinity Ecosystem</div>
+        <div id="switcher-apps-grid" class="switcher-apps-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cmd+K Command Palette Modal -->
+  <div id="cmdk-modal" class="modal-backdrop" hidden>
+    <div class="modal-surface cmdk-surface" role="dialog" aria-modal="true" aria-label="Command palette">
+      <div class="cmdk-input-row">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="cmdk-input" class="cmdk-input" type="text" placeholder="Jump to file, folder, or run a command..." autocomplete="off" aria-label="Search commands and files">
+        <kbd class="kbd-hint">ESC</kbd>
+      </div>
+      <div id="cmdk-results" class="cmdk-results" role="listbox"></div>
+      <div class="cmdk-footer">
+        <button type="button" id="cmdk-ask-quanti" class="cmdk-handoff">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
+          <span id="cmdk-ask-quanti-label">Ask Quanti AI in this workspace</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Share Link Modal -->
+  <div id="share-modal" class="modal-backdrop" hidden>
+    <div class="modal-surface share-surface" role="dialog" aria-modal="true" aria-labelledby="share-modal-heading">
+      <div class="modal-header">
+        <div>
+          <h2 id="share-modal-heading" class="modal-title">Share Link Controls</h2>
+          <div id="share-modal-filename" class="modal-subtitle"></div>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="share-modal" aria-label="Close share dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="share-create-form" class="share-form">
+          <div class="form-row-2">
+            <label class="field">
+              <span>Access Role</span>
+              <select id="share-role" class="input">
+                <option value="viewer">Viewer (Read-only)</option>
+                <option value="editor">Editor</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Link Expiry</span>
+              <select id="share-expiry" class="input">
+                <option value="3600">1 hour</option>
+                <option value="86400" selected>24 hours</option>
+                <option value="604800">7 days</option>
+                <option value="2592000">30 days</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-title">Allow file download</div>
+              <div class="toggle-desc">Disable to enforce view-only metadata resolution</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="share-allow-download" checked>
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Optional Passphrase</span>
+            <input id="share-password" class="input" type="password" placeholder="Leave blank for token-only access" autocomplete="new-password">
+          </label>
+
+          <button type="submit" class="btn btn-primary btn-full">Create expiring share link</button>
+        </form>
+
+        <div id="share-created-box" class="share-created-box" hidden>
+          <div class="share-created-label">Generated Share Link (shown once)</div>
+          <div class="share-url-row">
+            <input id="share-created-url" class="input mono" type="text" readonly>
+            <button type="button" id="share-copy-btn" class="btn btn-secondary btn-sm">Copy</button>
+            <button type="button" id="share-verify-btn" class="btn btn-secondary btn-sm">Verify</button>
+          </div>
+          <div id="share-verify-output" class="share-verify-output" hidden></div>
+        </div>
+
+        <div class="share-links-section">
+          <div class="versions-header">
+            <h3>Existing Share Links</h3>
+            <span id="share-links-count" class="count-pill tabular">0</span>
+          </div>
+          <div id="share-links-list" class="share-links-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reusable Input Dialog (New Folder / Rename / New Space) -->
+  <div id="prompt-modal" class="modal-backdrop" hidden>
+    <div class="modal-surface prompt-surface" role="dialog" aria-modal="true" aria-labelledby="prompt-modal-title">
+      <div class="modal-header">
+        <h2 id="prompt-modal-title" class="modal-title">Create Folder</h2>
+        <button type="button" class="icon-btn" data-close-modal="prompt-modal" aria-label="Close dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <form id="prompt-modal-form" class="modal-body">
+        <label class="field">
+          <span id="prompt-modal-label">Folder name</span>
+          <input id="prompt-modal-input" class="input" type="text" required autocomplete="off">
+        </label>
+        <label id="prompt-modal-kind-row" class="field" hidden>
+          <span>Drive Type</span>
+          <select id="prompt-modal-kind" class="input">
+            <option value="space">Shared Space</option>
+            <option value="org">Organization Drive</option>
+            <option value="personal">Personal Drive</option>
+          </select>
+        </label>
+        <div class="modal-actions">
+          <button type="button" id="prompt-modal-cancel" class="btn btn-secondary" data-close-modal="prompt-modal">Cancel</button>
+          <button type="submit" id="prompt-modal-submit" class="btn btn-primary">Create</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Quanti AI Scoped Side Drawer (/mcp + ADR-025) -->
+  <aside id="quanti-drawer" class="quanti-drawer" role="dialog" aria-modal="false" aria-label="Quanti AI Scoped Assistant" hidden>
+    <div class="quanti-header">
+      <div class="quanti-brand">
+        <span class="quanti-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
+        </span>
+        <div>
+          <h2 class="quanti-title">Quanti AI</h2>
+          <div class="quanti-sub">Scoped MCP · ADR-025</div>
+        </div>
+      </div>
+      <div class="quanti-header-right">
+        <div class="tier-pills" role="group" aria-label="Quanti model tier">
+          <button type="button" class="tier-pill" data-tier="crust">Crust</button>
+          <button type="button" class="tier-pill active" data-tier="mantle">Mantle</button>
+          <button type="button" class="tier-pill" data-tier="core">Core</button>
+        </div>
+        <button type="button" id="quanti-close-btn" class="icon-btn" aria-label="Close Quanti AI drawer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="quanti-meta-strip">
+      <div id="quanti-scopes-bar" class="scopes-bar"></div>
+      <div id="quanti-context-pill" class="context-pill" hidden>
+        <span id="quanti-context-label"></span>
+        <button type="button" id="quanti-context-detach" class="context-detach" aria-label="Detach context">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="quanti-quick-actions">
+      <button type="button" class="chip-btn" data-quanti-cmd="list">List drive files</button>
+      <button type="button" class="chip-btn" data-quanti-cmd="versions">Inspect versions</button>
+      <button type="button" class="chip-btn" data-quanti-cmd="mkdir">Create AI folder</button>
+      <button type="button" class="chip-btn" data-quanti-cmd="share">Share selected</button>
+      <button type="button" class="chip-btn chip-danger" data-quanti-cmd="trash">Trash selected</button>
+    </div>
+
+    <div id="quanti-messages" class="quanti-messages" aria-live="polite"></div>
+
+    <details class="mcp-catalog">
+      <summary>Scoped /mcp Tools (<span id="mcp-tools-count" class="tabular">0</span>)</summary>
+      <div id="quanti-tools-catalog" class="mcp-catalog-list"></div>
+    </details>
+
+    <form id="quanti-form" class="quanti-composer">
+      <input id="quanti-input" class="input" type="text" placeholder="Search files, mkdir <name>, or ask Quanti..." autocomplete="off" aria-label="Ask Quanti AI">
+      <button type="submit" id="quanti-send-btn" class="btn btn-primary btn-sm">Run</button>
+    </form>
+  </aside>
+
+  <!-- Fail-Closed Explicit Consent Sheet Modal (ADR-025) -->
+  <div id="consent-modal" class="modal-backdrop consent-backdrop" hidden>
+    <div class="modal-surface consent-surface" role="dialog" aria-modal="true" aria-labelledby="consent-title">
+      <div id="consent-risk-banner" class="consent-risk-banner risk-write">
+        <span id="consent-risk-icon" aria-hidden="true"></span>
+        <span id="consent-risk-badge" class="consent-risk-badge">WRITE ACTION · ADR-025 CONSENT REQUIRED</span>
+      </div>
+      <div class="modal-body">
+        <h2 id="consent-title" class="consent-title">Approve Scoped MCP Action</h2>
+        <p id="consent-summary" class="consent-summary"></p>
+
+        <dl class="consent-details">
+          <div>
+            <dt>Acting Agent</dt>
+            <dd id="consent-agent">Quanti AI (Mantle)</dd>
+          </div>
+          <div>
+            <dt>On Behalf Of</dt>
+            <dd id="consent-actor" class="mono"></dd>
+          </div>
+          <div>
+            <dt>Required Scope</dt>
+            <dd><span id="consent-scope" class="scope-tag mono"></span></dd>
+          </div>
+          <div>
+            <dt>Target Resource</dt>
+            <dd id="consent-target" class="mono"></dd>
+          </div>
+        </dl>
+
+        <div class="consent-args-wrap">
+          <div class="consent-args-label">Structured Arguments Preview</div>
+          <pre id="consent-args-pre" class="consent-args-pre mono"></pre>
+        </div>
+
+        <div class="consent-footer">
+          <div class="consent-ttl-row">
+            <span>Fail-closed approval window:</span>
+            <strong id="consent-ttl" class="tabular mono">05:00</strong>
+          </div>
+          <div class="consent-buttons">
+            <button type="button" id="consent-deny-btn" class="btn btn-secondary btn-lg">Deny</button>
+            <button type="button" id="consent-approve-btn" class="btn btn-primary btn-lg">Approve Once</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="/app.mjs"></script>
+</body>
+</html>
