@@ -1,0 +1,44 @@
+{
+  "schemaVersion": "1.0.0",
+  "name": "quant-drive",
+  "wave": "W2",
+  "role": "QuantDrive — Sovereign Cloud Drive Metadata, Immutable File Versions, Fine-Grained ACLs, Resumable Chunked Uploads & R2/SeaweedFS Object Storage Adapter (ADR-023, ADR-025, ADR-031)",
+  "standalone": true,
+  "defaultBranch": "main",
+  "license": "Apache-2.0",
+  "adr": [
+    "ADR-011",
+    "ADR-023",
+    "ADR-024",
+    "ADR-025",
+    "ADR-031"
+  ],
+  "domains": [
+    "drive.quantrinity.in"
+  ],
+  "ports": {
+    "driveCore": 4210
+  },
+  "databases": [
+    "quant_drive"
+  ],
+  "natsPrefix": "quant.drive",
+  "mcpEndpoint": "/mcp",
+  "boundaries": {
+    "identity": "quant-mail/QuantID OIDC PKCE",
+    "objectStorage": "QuantStorage R2 S3v4 -> SeaweedFS",
+    "consumerUiInsideQuantPlatform": false
+  },
+  "upstreams": [
+    {
+      "repo": "opencloud-eu/opencloud",
+      "license": "Apache-2.0",
+      "pattern": "soft-fork"
+    },
+    {
+      "repo": "seaweedfs/seaweedfs",
+      "license": "Apache-2.0",
+      "pattern": "sidecar"
+    }
+  ]
+}

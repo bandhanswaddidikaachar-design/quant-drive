@@ -1,0 +1,45 @@
+QuantDrive (quantrinitylab/quant-drive) — Third-Party Notices
+===========================================================
+
+Copyright 2026 Quantrinity Labs
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+It is built as a standalone repository, strictly outside quant-platform
+(ADR-031), and owns its cloud drive metadata store, versioned blob contract,
+ACL & share-link engine, resumable upload sessions, and isolated database schema.
+
+Permissive Upstreams & Sidecars
+-------------------------------
+1. OpenCloud (opencloud-eu/opencloud)
+   - License: Apache License, Version 2.0 (Apache-2.0)
+   - Pattern: Soft-fork / architectural & CS3/Spaces ACL reference
+   - Repository: https://github.com/opencloud-eu/opencloud
+
+2. SeaweedFS (seaweedfs/seaweedfs)
+   - License: Apache License, Version 2.0 (Apache-2.0)
+   - Pattern: Sidecar S3-compatible distributed object storage (Stage 4 swap)
+   - Repository: https://github.com/seaweedfs/seaweedfs
+
+Runtime Dependencies (Zero External npm Packages — ADR-011)
+------------------------------------------------------------
+The services/drive-core service has ZERO runtime npm dependencies and runs
+strictly on Node.js 24 built-in modules:
+  - node:http (HTTP server)                         Node.js — MIT
+  - node:crypto (SHA-256, SigV4 HMAC, tokens)       Node.js — MIT
+  - node:sqlite (WAL metadata/ACL/upload store)     Node.js — MIT
+  - node:fs, node:path, node:url                    Node.js — MIT
+Node.js is Copyright Node.js contributors, licensed under the MIT License:
+https://github.com/nodejs/node/blob/main/LICENSE
+
+Consumed Spine Contracts (No Platform App Code Vendored)
+--------------------------------------------------------
+  - QuantID (quant-mail)  OIDC Authorization Code + PKCE & delegated scopes
+  - QuantStorage          Cloudflare R2 (S3v4) / SeaweedFS blob persistence
+  - QuantShield           Upload malware / content scan state transitions
+  - @quant/events         NATS JetStream event envelopes (quant.drive.*)
+
+License Posture
+---------------
+- 100% permissive OSS stack (Apache-2.0 / MIT / PostgreSQL).
+- Zero AGPL / GPL / SSPL / RSAL / BSL / EUPL dependencies or trademarks are
+  linked, vendored, containerized, or shipped in this repository.
