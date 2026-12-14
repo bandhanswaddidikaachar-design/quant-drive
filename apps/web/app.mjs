@@ -1980,6 +1980,16 @@ function bindEvents() {
     syncInspectorVisibility();
   });
 
+  let lastCompactViewport = window.innerWidth < 1180;
+  window.addEventListener("resize", () => {
+    const isCompact = window.innerWidth < 1180;
+    if (isCompact !== lastCompactViewport) {
+      lastCompactViewport = isCompact;
+      state.inspectorOpen = !isCompact;
+      syncInspectorVisibility();
+    }
+  });
+
   // Breadcrumbs
   document.getElementById("breadcrumbs").addEventListener("click", async (e) => {
     const btn = e.target.closest("[data-crumb-depth]");

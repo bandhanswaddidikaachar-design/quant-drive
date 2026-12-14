@@ -94,7 +94,7 @@ html, body {
   width: 100%;
   max-width: 100%;
   min-height: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
   font-family: var(--font-sans);
   font-size: 14px;
   line-height: 1.45;
@@ -2558,6 +2558,11 @@ button {
     height: 44px;
   }
 
+  .search-input {
+    height: 100%;
+    min-height: 44px;
+  }
+
   .search-input,
   .input,
   .cmdk-input,
@@ -2576,14 +2581,14 @@ button {
   }
 
   .toolbar-controls .icon-btn {
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
   }
 
   .select-sm {
     font-size: 13px;
-    padding: 0 6px;
-    height: 34px;
+    padding: 0 8px;
+    height: 44px;
   }
 
   .hide-xs {
