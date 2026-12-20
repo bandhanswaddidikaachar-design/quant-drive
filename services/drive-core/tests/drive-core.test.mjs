@@ -11,9 +11,12 @@ import {
   sha256Hex,
 } from "../src/object-store.mjs";
 import { createDriveServer } from "../src/server.mjs";
+import { createTestAuth } from "./auth-helper.mjs";
+
+const testAuth = createTestAuth({ audience: "quant-drive" });
 
 async function startTestApp(options = {}) {
-  const app = createDriveServer(options);
+  const app = createDriveServer({ ...options, auth: options.auth ?? testAuth.authOptions });
   await new Promise((resolve) => app.server.listen(0, "127.0.0.1", resolve));
   const address = app.server.address();
   const baseUrl = `http://127.0.0.1:${address.port}`;
@@ -21,12 +24,7 @@ async function startTestApp(options = {}) {
 }
 
 function actorHeaders(actor) {
-  const headers = {};
-  if (actor?.tenantId) headers["x-quant-tenant"] = actor.tenantId;
-  if (actor?.userId) headers["x-quant-user"] = actor.userId;
-  if (actor?.groups?.length) headers["x-quant-groups"] = actor.groups.join(",");
-  if (actor?.scopes?.length) headers["x-quant-scopes"] = actor.scopes.join(" ");
-  return headers;
+  return testAuth.actorHeaders(actor);
 }
 
 async function apiJson(baseUrl, path, { method = "GET", actor = null, body = undefined, headers = {} } = {}) {
@@ -737,7 +735,7 @@ test("7. /mcp exposes scoped read/write/destructive tools and enforces ADR-025 C
   });
 
   try {
-    const toolsRes = await apiJson(baseUrl, "/mcp");
+    const toolsRes = await apiJson(baseUrl, "/mcp", { actor: ALICE });
     assert.equal(toolsRes.status, 200);
     assert.equal(toolsRes.json.adr, "ADR-025");
     const levels = new Set(toolsRes.json.tools.map((t) => t.accessLevel));

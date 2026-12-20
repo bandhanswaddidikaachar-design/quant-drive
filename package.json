@@ -10,7 +10,7 @@
   },
   "scripts": {
     "start": "node services/drive-core/src/index.mjs",
-    "test": "node --test services/drive-core/tests/drive-core.test.mjs",
-    "test:drive-core": "node --test services/drive-core/tests/drive-core.test.mjs"
+    "test": "node --test services/drive-core/tests/drive-core.test.mjs services/drive-core/tests/quantid-auth.test.mjs",
+    "test:drive-core": "node --test services/drive-core/tests/drive-core.test.mjs services/drive-core/tests/quantid-auth.test.mjs"
   }
 }

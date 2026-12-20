@@ -47,6 +47,11 @@ npm start
 | Variable | Default | Purpose |
 |---|---|---|
 | `QUANT_DRIVE_PORT` | `4210` | HTTP server port |
+| `QUANTID_ISSUER` | `https://id.quantmail.in/oidc` | QuantID OIDC issuer (discovery + JWKS) |
+| `QUANTID_CLIENT_ID` | — (**required**) | Accepted JWT `aud` value(s), comma-separated; protected routes fail closed without it |
+| `QUANTID_ALLOWED_ALGS` | `ES256,RS256` | JWT algorithm allowlist intersected with IdP discovery |
+| `QUANTID_CLOCK_TOLERANCE_SEC` | `30` | Allowed clock skew for `exp`/`nbf`/`iat` |
+| `QUANTID_COOKIE_NAME` | — | Optional cookie fallback if an app session cookie is configured |
 | `QUANT_DRIVE_BIND` | `127.0.0.1` | Bind address |
 | `QUANT_DRIVE_DB_PATH` | `./data/quant-drive-core.sqlite` | SQLite WAL database path |
 | `QUANT_DRIVE_STORAGE_DRIVER` | `local` | Object store driver (`local`, `r2`, `seaweedfs`) |
@@ -56,3 +61,14 @@ npm start
 | `QUANT_DRIVE_S3_REGION` | `auto` | S3/R2 region (`auto` for R2) |
 | `QUANT_DRIVE_S3_ACCESS_KEY_ID` | — | S3/R2 SigV4 access key ID |
 | `QUANT_DRIVE_S3_SECRET_ACCESS_KEY` | — | S3/R2 SigV4 secret access key |
+
+### Authentication
+
+All `/v1/*` and `/mcp` routes require a verified QuantID bearer JWT
+(`Authorization: Bearer <token>`). Identity (`tenantId`, `userId`, `groups`,
+`scopes`) is derived only from verified claims (`sub` = user, `email` domain or
+`tenant_id`/`org_id` claim = tenant, `groups`, `scope`). Raw `x-quant-tenant` /
+`x-quant-user` / `x-quant-groups` / `x-quant-scopes` headers are ignored. Missing or
+invalid tokens return `401 {"error":"unauthorized"}`. Public: `GET /health`,
+`GET /healthz`, static UI assets, and capability-token share resolution
+`GET|POST /v1/shares/resolve/:token`.

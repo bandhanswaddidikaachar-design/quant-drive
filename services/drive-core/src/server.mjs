@@ -28,6 +28,7 @@ import { URL, fileURLToPath } from "node:url";
 import { DriveService } from "./drive-service.mjs";
 import { createMcpHandler } from "./mcp.mjs";
 import { createObjectStore } from "./object-store.mjs";
+import { createQuantIdAuth, isAuthError } from "./quantid-auth.mjs";
 import { openDriveStore } from "./store.mjs";
 
 const MAX_JSON_BYTES = 16 * 1024 * 1024;
@@ -187,23 +188,15 @@ async function readJson(req) {
   }
 }
 
-function parseActor(req) {
-  const tenantId = typeof req.headers["x-quant-tenant"] === "string"
-    ? req.headers["x-quant-tenant"].trim()
-    : "";
-  const userId = typeof req.headers["x-quant-user"] === "string"
-    ? req.headers["x-quant-user"].trim()
-    : "";
-  const groupsHeader = typeof req.headers["x-quant-groups"] === "string"
-    ? req.headers["x-quant-groups"]
-    : "";
-  const scopesHeader = typeof req.headers["x-quant-scopes"] === "string"
-    ? req.headers["x-quant-scopes"]
-    : "";
-
-  const groups = groupsHeader.split(",").map((s) => s.trim()).filter(Boolean);
-  const scopes = scopesHeader.split(/[,\s]+/).map((s) => s.trim()).filter(Boolean);
-  return { tenantId, userId, groups, scopes };
+function safeDecodeSegment(value) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    throw Object.assign(new Error("Malformed path segment"), {
+      status: 400,
+      code: "INVALID_PATH",
+    });
+  }
 }
 
 export function createDriveServer(options = {}) {
@@ -221,6 +214,11 @@ export function createDriveServer(options = {}) {
   const service = new DriveService(db, objectStore, { clock: options.clock });
   const mcp = createMcpHandler(service);
   const webDir = resolve(options.webDir ?? process.env.QUANT_DRIVE_WEB_DIR ?? DEFAULT_WEB_DIR);
+  const auth =
+    options.authenticator ??
+    (typeof options.auth?.authenticate === "function"
+      ? options.auth
+      : createQuantIdAuth({ ...process.env, ...(options.env || {}) }, options.auth || {}));
 
   const server = createServer(async (req, res) => {
     try {
@@ -243,10 +241,10 @@ export function createDriveServer(options = {}) {
         });
       }
 
-      // Public share link resolution (does not require authenticated tenant headers)
+      // Public share link resolution (capability token; no tenant identity required)
       const shareResolveMatch = /^\/v1\/shares\/resolve\/([^/]+)$/.exec(pathname);
       if (shareResolveMatch && (method === "GET" || method === "POST")) {
-        const token = decodeURIComponent(shareResolveMatch[1]);
+        const token = safeDecodeSegment(shareResolveMatch[1]);
         const download = url.searchParams.get("download") === "1" || url.searchParams.get("download") === "true";
         let password = typeof req.headers["x-share-password"] === "string"
           ? req.headers["x-share-password"]
@@ -274,12 +272,22 @@ export function createDriveServer(options = {}) {
         });
       }
 
+      // Every remaining route requires a verified QuantID bearer JWT.
+      // Raw x-quant-* identity headers are ignored and never trusted.
+      let actor;
+      try {
+        actor = await auth.authenticate(req);
+      } catch (err) {
+        if (isAuthError(err)) {
+          return sendJson(res, 401, { error: "unauthorized" });
+        }
+        throw err;
+      }
+
       // MCP routes (ADR-025)
       if (method === "GET" && (pathname === "/mcp" || pathname === "/mcp/tools")) {
         return sendJson(res, 200, mcp.listTools());
       }
-
-      const actor = parseActor(req);
 
       if (method === "POST" && pathname === "/mcp") {
         const body = await readJson(req);
@@ -341,7 +349,7 @@ export function createDriveServer(options = {}) {
       // Single file/folder & sub-routes
       const fileMatch = /^\/v1\/files\/([^/]+)(?:\/(.*))?$/.exec(pathname);
       if (fileMatch) {
-        const nodeId = decodeURIComponent(fileMatch[1]);
+        const nodeId = safeDecodeSegment(fileMatch[1]);
         const sub = fileMatch[2] || "";
 
         if (sub === "" && method === "GET") {
@@ -414,8 +422,8 @@ export function createDriveServer(options = {}) {
           const acl = service.revokeAcl(
             actor,
             nodeId,
-            decodeURIComponent(aclDelMatch[1]),
-            decodeURIComponent(aclDelMatch[2]),
+            safeDecodeSegment(aclDelMatch[1]),
+            safeDecodeSegment(aclDelMatch[2]),
           );
           return sendJson(res, 200, { acl });
         }
@@ -429,7 +437,7 @@ export function createDriveServer(options = {}) {
       }
       const uploadMatch = /^\/v1\/uploads\/([^/]+)(?:\/(.*))?$/.exec(pathname);
       if (uploadMatch) {
-        const uploadId = decodeURIComponent(uploadMatch[1]);
+        const uploadId = safeDecodeSegment(uploadMatch[1]);
         const sub = uploadMatch[2] || "";
 
         if (sub === "" && method === "GET") {
@@ -482,7 +490,7 @@ export function createDriveServer(options = {}) {
       }
       const shareRevokeMatch = /^\/v1\/shares\/([^/]+)\/revoke$/.exec(pathname);
       if (shareRevokeMatch && method === "POST") {
-        const share = service.revokeShareLink(actor, decodeURIComponent(shareRevokeMatch[1]));
+        const share = service.revokeShareLink(actor, safeDecodeSegment(shareRevokeMatch[1]));
         return sendJson(res, 200, { share });
       }
 
